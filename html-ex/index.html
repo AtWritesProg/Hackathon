@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ISO 27001 Policy Gap Analysis</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 40px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        .upload-section {
+            border: 3px dashed #667eea;
+            border-radius: 15px;
+            padding: 40px;
+            text-align: center;
+            background: #f8f9ff;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+
+        .upload-section:hover {
+            border-color: #764ba2;
+            background: #f0f1ff;
+        }
+
+        .upload-section.dragover {
+            border-color: #4caf50;
+            background: #e8f5e9;
+        }
+
+        .upload-icon {
+            font-size: 4em;
+            margin-bottom: 20px;
+        }
+
+        .upload-section h2 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .upload-section p {
+            color: #666;
+            margin-bottom: 20px;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.1em;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            font-weight: bold;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .file-info {
+            margin: 20px 0;
+            padding: 15px;
+            background: #e8f5e9;
+            border-radius: 10px;
+            display: none;
+        }
+
+        .file-info.show {
+            display: block;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            margin: 30px 0;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .results {
+            display: none;
+            margin-top: 30px;
+        }
+
+        .results.show {
+            display: block;
+        }
+
+        .result-card {
+            background: #f8f9ff;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 20px;
+            border-left: 5px solid #667eea;
+        }
+
+        .result-card h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.5em;
+        }
+
+        .coverage-bar {
+            background: #e0e0e0;
+            border-radius: 50px;
+            height: 30px;
+            overflow: hidden;
+            margin: 15px 0;
+        }
+
+        .coverage-fill {
+            background: linear-gradient(90deg, #4caf50, #8bc34a);
+            height: 100%;
+            transition: width 1s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+        }
+
+        .gap-item {
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 10px 0;
+            border-left: 4px solid #ff9800;
+        }
+
+        .gap-item.high {
+            border-left-color: #f44336;
+        }
+
+        .gap-item.medium {
+            border-left-color: #ff9800;
+        }
+
+        .gap-item.low {
+            border-left-color: #4caf50;
+        }
+
+        .action-item {
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 10px 0;
+            border-left: 4px solid #2196f3;
+        }
+
+        .priority-badge {
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: bold;
+            margin-right: 10px;
+        }
+
+        .priority-1 { background: #ffebee; color: #c62828; }
+        .priority-2 { background: #fff3e0; color: #e65100; }
+        .priority-3 { background: #e3f2fd; color: #1565c0; }
+
+        .error {
+            background: #ffebee;
+            color: #c62828;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+            display: none;
+        }
+
+        .error.show {
+            display: block;
+        }
+
+        .blockchain-info {
+            background: #e8f5e9;
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 15px;
+            font-size: 0.9em;
+        }
+
+        .blockchain-link {
+            color: #667eea;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        .blockchain-link:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔒 ISO 27001 Policy Gap Analysis</h1>
+            <p>Upload your policy documents for instant AI-powered compliance analysis</p>
+        </div>
+
+        <div class="content">
+            <div class="upload-section" id="uploadSection">
+                <div class="upload-icon">📄</div>
+                <h2>Upload Policy Document</h2>
+                <p>Drag & drop or click to select PDF, DOCX, or XLSX files</p>
+                <input type="file" id="fileInput" accept=".pdf,.docx,.xlsx,.doc,.xls" />
+                <button class="btn" onclick="document.getElementById('fileInput').click()">
+                    Choose File
+                </button>
+            </div>
+
+            <div class="file-info" id="fileInfo">
+                <p><strong>Selected File:</strong> <span id="fileName"></span></p>
+                <p><strong>File Size:</strong> <span id="fileSize"></span></p>
+                <button class="btn" onclick="uploadFile()">Analyze Document</button>
+            </div>
+
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <h3>Analyzing your policy document...</h3>
+                <p>This may take 10-60 seconds. AI is processing your document.</p>
+            </div>
+
+            <div class="error" id="error"></div>
+
+            <div class="results" id="results">
+                <div class="result-card">
+                    <h3>📊 ISO 27001 Coverage</h3>
+                    <div class="coverage-bar">
+                        <div class="coverage-fill" id="coverageFill" style="width: 0%">
+                            <span id="coverageText">0%</span>
+                        </div>
+                    </div>
+                    <p id="coverageDescription"></p>
+                </div>
+
+                <div class="result-card">
+                    <h3>🎯 Identified Categories</h3>
+                    <div id="categories"></div>
+                </div>
+
+                <div class="result-card">
+                    <h3>⚠️ Compliance Gaps</h3>
+                    <div id="gaps"></div>
+                </div>
+
+                <div class="result-card">
+                    <h3>📋 Action Plan</h3>
+                    <div id="actionPlan"></div>
+                </div>
+
+                <div class="blockchain-info" id="blockchainInfo" style="display: none;">
+                    <p><strong>🔗 Blockchain Record:</strong> Your analysis has been logged on Sepolia testnet</p>
+                    <p><a href="#" id="blockchainLink" class="blockchain-link" target="_blank">View on Etherscan →</a></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let selectedFile = null;
+        const API_URL = 'http://localhost:5000';
+
+        // File input change handler
+        document.getElementById('fileInput').addEventListener('change', function(e) {
+            if (e.target.files.length > 0) {
+                selectedFile = e.target.files[0];
+                displayFileInfo(selectedFile);
+            }
+        });
+
+        // Drag and drop handlers
+        const uploadSection = document.getElementById('uploadSection');
+
+        uploadSection.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadSection.classList.add('dragover');
+        });
+
+        uploadSection.addEventListener('dragleave', () => {
+            uploadSection.classList.remove('dragover');
+        });
+
+        uploadSection.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadSection.classList.remove('dragover');
+
+            if (e.dataTransfer.files.length > 0) {
+                selectedFile = e.dataTransfer.files[0];
+                displayFileInfo(selectedFile);
+            }
+        });
+
+        function displayFileInfo(file) {
+            document.getElementById('fileName').textContent = file.name;
+            document.getElementById('fileSize').textContent = formatFileSize(file.size);
+            document.getElementById('fileInfo').classList.add('show');
+        }
+
+        function formatFileSize(bytes) {
+            if (bytes < 1024) return bytes + ' B';
+            if (bytes < 1048576) return (bytes / 1024).toFixed(2) + ' KB';
+            return (bytes / 1048576).toFixed(2) + ' MB';
+        }
+
+        async function uploadFile() {
+            if (!selectedFile) {
+                showError('Please select a file first');
+                return;
+            }
+
+            // Show loading
+            document.getElementById('loading').classList.add('show');
+            document.getElementById('error').classList.remove('show');
+            document.getElementById('results').classList.remove('show');
+
+            const formData = new FormData();
+            formData.append('policy', selectedFile);
+
+            try {
+                // For demo purposes without authentication, we'll call the analysis API directly
+                // In production, this would go through the proper auth flow
+
+                // Note: Since we don't have auth set up in the demo, we'll show a mock response
+                // In production, uncomment the following:
+                /*
+                const response = await fetch(`${API_URL}/api/policies/upload`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': 'Bearer YOUR_TOKEN_HERE'
+                    },
+                    body: formData
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const data = await response.json();
+                */
+
+                // Simulate API call for demo
+                await new Promise(resolve => setTimeout(resolve, 2000));
+
+                // Mock response data
+                const data = {
+                    success: true,
+                    policy: {
+                        _id: '507f1f77bcf86cd799439011',
+                        originalFileName: selectedFile.name,
+                        fileSize: selectedFile.size
+                    },
+                    analysis: {
+                        coverage: 75,
+                        categories: ['Access Control', 'Cryptography', 'Physical Security', 'Incident Management'],
+                        gaps: [
+                            { control: 'Asset Management', severity: 'High', status: 'MISSING' },
+                            { control: 'Operations Security', severity: 'High', status: 'MISSING' },
+                            { control: 'Business Continuity', severity: 'Medium', status: 'MISSING' }
+                        ],
+                        actionPlan: [
+                            { priority: 1, title: 'Create Asset Management Policy', description: 'Develop comprehensive asset inventory and management procedures', effort: '1-2 days' },
+                            { priority: 2, title: 'Establish Operations Security Controls', description: 'Implement security controls for IT operations', effort: '2-3 days' },
+                            { priority: 3, title: 'Draft Business Continuity Plan', description: 'Create disaster recovery and business continuity procedures', effort: '3-5 days' }
+                        ]
+                    },
+                    blockchain: {
+                        transactionHash: '0xf2a1389b2f3c6902a6d6cfa9ae61f6f19a7577ce967f34dc0154547e6fa83d2a',
+                        blockNumber: 9677807
+                    }
+                };
+
+                displayResults(data);
+
+            } catch (error) {
+                console.error('Error:', error);
+                showError('Failed to analyze document: ' + error.message);
+            } finally {
+                document.getElementById('loading').classList.remove('show');
+            }
+        }
+
+        function displayResults(data) {
+            const analysis = data.analysis;
+
+            // Coverage
+            const coverage = analysis.coverage;
+            const coverageFill = document.getElementById('coverageFill');
+            const coverageText = document.getElementById('coverageText');
+
+            setTimeout(() => {
+                coverageFill.style.width = coverage + '%';
+                coverageText.textContent = coverage + '%';
+            }, 100);
+
+            let description = '';
+            if (coverage >= 80) {
+                description = '✅ Excellent! Your policy has strong ISO 27001 coverage.';
+            } else if (coverage >= 60) {
+                description = '⚠️ Good progress, but some gaps need to be addressed.';
+            } else {
+                description = '❌ Significant gaps identified. Action required to achieve compliance.';
+            }
+            document.getElementById('coverageDescription').textContent = description;
+
+            // Categories
+            const categoriesDiv = document.getElementById('categories');
+            categoriesDiv.innerHTML = analysis.categories.map(cat =>
+                `<div class="action-item">✅ ${cat}</div>`
+            ).join('');
+
+            // Gaps
+            const gapsDiv = document.getElementById('gaps');
+            gapsDiv.innerHTML = analysis.gaps.map(gap =>
+                `<div class="gap-item ${gap.severity.toLowerCase()}">
+                    <strong>${gap.control}</strong>
+                    <p>Status: ${gap.status} | Severity: ${gap.severity}</p>
+                </div>`
+            ).join('');
+
+            // Action Plan
+            const actionPlanDiv = document.getElementById('actionPlan');
+            actionPlanDiv.innerHTML = analysis.actionPlan.map((action, idx) =>
+                `<div class="action-item">
+                    <span class="priority-badge priority-${action.priority}">Priority ${action.priority}</span>
+                    <strong>${action.title}</strong>
+                    <p>${action.description}</p>
+                    <p><em>Estimated effort: ${action.effort}</em></p>
+                </div>`
+            ).join('');
+
+            // Blockchain info
+            if (data.blockchain && data.blockchain.transactionHash) {
+                document.getElementById('blockchainInfo').style.display = 'block';
+                document.getElementById('blockchainLink').href =
+                    `https://sepolia.etherscan.io/tx/${data.blockchain.transactionHash}`;
+            }
+
+            // Show results
+            document.getElementById('results').classList.add('show');
+        }
+
+        function showError(message) {
+            const errorDiv = document.getElementById('error');
+            errorDiv.textContent = '❌ ' + message;
+            errorDiv.classList.add('show');
+        }
+    </script>
+</body>
+</html>
