@@ -18,7 +18,7 @@ const generateToken = (userId) => {
  */
 exports.register = async (req, res, next) => {
   try {
-    const { email, password, name, companyName } = req.validatedData;
+    const { email, password, name, companyName } = req.validatedData || req.body;
 
     logger.info(`New user registration attempt: ${email}`);
 
@@ -32,7 +32,8 @@ exports.register = async (req, res, next) => {
     }
 
     // Create company ID (simplified - in production, create actual Company document)
-    const companyId = require('mongoose').Types.ObjectId();
+    const mongoose = require('mongoose');
+    const companyId = new mongoose.Types.ObjectId();
 
     // Create user
     const user = await User.create({
@@ -74,7 +75,7 @@ exports.register = async (req, res, next) => {
  */
 exports.login = async (req, res, next) => {
   try {
-    const { email, password } = req.validatedData;
+    const { email, password } = req.validatedData || req.body;
 
     logger.info(`Login attempt: ${email}`);
 

@@ -26,13 +26,31 @@ exports.uploadPolicy = async (req, res, next) => {
       req.companyId
     );
 
-    // Log to blockchain
-    await blockchainService.registerDocument({
-      fileHash: policy.fileHash,
-      fileName: policy.originalFileName,
-      companyId: policy.companyId.toString(),
-      userId: req.userId.toString()
-    });
+    // Log to blockchain (skip if blockchain is disabled)
+    try {
+      if (blockchainService.registerPolicy) {
+        const blockchainResult = await blockchainService.registerPolicy(
+          `0x${policy.fileHash}`, // documentHash with 0x prefix
+          `0x${policy.fileHash}`, // contentHash (using same for now) with 0x prefix
+          'A.5.1', // isoCategory (default)
+          policy.companyId.toString(), // companyId
+          req.user.email, // uploadedBy
+          policy.originalFileName, // policyName
+          policy._id.toString(), // mongoId
+          policy.fileSize // fileSize
+        );
+
+        if (blockchainResult) {
+          logger.info(`✅ Blockchain registration successful: ${blockchainResult.transactionHash}`);
+          // Update policy with blockchain tx hash
+          policy.blockchainTxHash = blockchainResult.transactionHash;
+          await policy.save();
+        }
+      }
+    } catch (blockchainError) {
+      logger.warn('Blockchain registration failed (non-critical):', blockchainError.shortMessage || blockchainError.message);
+      // Continue without blockchain - it's optional
+    }
 
     // Trigger analysis asynchronously (don't wait for completion)
     analysisService.analyzePolicyDocument(policy._id)
@@ -43,15 +61,24 @@ exports.uploadPolicy = async (req, res, next) => {
         logger.error(`Analysis failed for policy ${policy._id}:`, err);
       });
 
+    // Create analysis stub (actual analysis runs asynchronously)
+    const analysisStub = {
+      _id: policy._id, // Use policy ID as placeholder until real analysis is created
+      status: 'processing'
+    };
+
     res.status(201).json({
       success: true,
       message: 'Policy uploaded successfully. Analysis in progress.',
       data: {
-        policyId: policy._id,
-        policyName: policy.policyName,
-        fileSize: policy.fileSize,
-        status: policy.status,
-        uploadedAt: policy.uploadedAt
+        policy: {
+          _id: policy._id,
+          originalFileName: policy.originalFileName,
+          fileSize: policy.fileSize,
+          status: policy.status,
+          blockchainTxHash: policy.blockchainTxHash
+        },
+        analysis: analysisStub
       }
     });
   } catch (error) {

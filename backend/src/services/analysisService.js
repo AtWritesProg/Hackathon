@@ -83,19 +83,27 @@ class AnalysisService {
       // Step 6: Link analysis to policy
       await policyService.linkAnalysis(policyId, analysis._id);
       
-      // Step 7: Log to blockchain
-      await blockchainService.logAnalysisComplete({
-        policyId: policy._id.toString(),
-        companyId: policy.companyId.toString(),
-        coverage,
-        gapsCount: gaps.length
-      });
-      
-      await blockchainService.logActionPlanGenerated({
-        policyId: policy._id.toString(),
-        companyId: policy.companyId.toString(),
-        actionCount: actionPlan.length
-      });
+      // Step 7: Log to blockchain (optional)
+      try {
+        if (blockchainService.logAnalysisComplete) {
+          await blockchainService.logAnalysisComplete({
+            policyId: policy._id.toString(),
+            companyId: policy.companyId.toString(),
+            coverage,
+            gapsCount: gaps.length
+          });
+        }
+
+        if (blockchainService.logActionPlanGenerated) {
+          await blockchainService.logActionPlanGenerated({
+            policyId: policy._id.toString(),
+            companyId: policy.companyId.toString(),
+            actionCount: actionPlan.length
+          });
+        }
+      } catch (blockchainError) {
+        logger.warn('Blockchain logging failed (non-critical):', blockchainError.message);
+      }
       
       const processingTime = Date.now() - startTime;
       logger.info(`✅ Analysis completed in ${processingTime}ms`);

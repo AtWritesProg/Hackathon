@@ -9,7 +9,7 @@ const schemas = {
   register: z.object({
     email: z.string().email('Invalid email format'),
     password: z.string().min(8, 'Password must be at least 8 characters'),
-    name: z.string().min(2, 'Name must be at least 2 characters'),
+    name: z.string().min(2, 'Name must be at least 2 characters').optional(),
     companyName: z.string().optional()
   }),
 
@@ -42,8 +42,10 @@ const validate = (schemaName) => {
     }
 
     try {
+      logger.info(`Validating ${schemaName} with data:`, req.body);
       const validated = schema.parse(req.body);
       req.validatedData = validated;
+      logger.info(`Validation passed for ${schemaName}`);
       next();
     } catch (error) {
       if (error instanceof z.ZodError) {
@@ -51,14 +53,16 @@ const validate = (schemaName) => {
           field: err.path.join('.'),
           message: err.message
         }));
-        
+
+        logger.warn(`Validation failed for ${schemaName}:`, errors);
+
         return res.status(400).json({
           success: false,
           error: 'Validation failed',
           details: errors
         });
       }
-      
+
       logger.error('Validation error:', error);
       res.status(500).json({
         success: false,
